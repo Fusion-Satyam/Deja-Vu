@@ -225,7 +225,7 @@
                                 window.__toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 1800);
                             }
                         </script>
-                        <script async="" defer="" src="https://maps.googleapis.com/maps/api/js?key=AIzaSyC1CIkuPrRD6xqwTwXHX23TLa11wdOPlqI&amp;libraries=geometry&amp;callback=initialize"></script>
+                        <script async="" defer="" src="https://maps.googleapis.com/maps/api/js?key=YOURAPIKEY&amp;libraries=geometry&amp;callback=initialize"></script>
                         <script>
                             (function(){
                                 var lat = ${latitude};
