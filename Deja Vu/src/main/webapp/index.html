@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DejaView — Photo Location Extractor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0b0f;
+            --card: #121214;
+            --muted: #b3b3b3;
+            --text: #f5f5f5;
+            --accent: #f59e0b;
+            --accent-2: #facc15;
+            --border: #262626;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            background:
+              radial-gradient(800px 600px at 12% 10%, rgba(245,158,11,0.14), transparent 60%),
+              radial-gradient(900px 600px at 88% 15%, rgba(250,204,21,0.12), transparent 62%),
+              linear-gradient(180deg, #0d0d11, #0b0b0f);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .container { width: 100%; max-width: 720px; }
+        /* Top-of-page brand */
+        .site-brand { display: flex; justify-content: center; margin-bottom: 14px; }
+        .brand-title {
+            font-family: 'Major Mono Display', monospace;
+            font-size: 30px; line-height: 1;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            margin: 0;
+        }
+        .card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            backdrop-filter: blur(6px);
+        }
+        .header { padding: 28px 28px 0; }
+        .title { margin: 0; font-size: 28px; letter-spacing: 0.2px; }
+        .subtitle { margin: 10px 0 0; color: var(--muted); }
+        .content { padding: 24px 28px 28px; }
+        .drop {
+            border: 2px dashed #3a3a3a;
+            border-radius: 14px;
+            padding: 28px;
+            display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+            background:
+              linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)),
+              #0f0f13;
+            transition: border-color .2s, background .2s, box-shadow .2s;
+            text-align: center;
+        }
+        .drop.dragover { border-color: var(--accent); background: rgba(245,158,11,0.06); box-shadow: 0 0 0 4px rgba(245,158,11,0.10) inset; }
+        .icon {
+            width: 54px; height: 54px; border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 700;
+            box-shadow: 0 8px 20px rgba(245,158,11,0.25);
+        }
+        .browse {
+            display: inline-block; margin-top: 6px;
+            color: #0b0b0f; border: none;
+            padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer;
+            transition: transform .1s ease, box-shadow .2s, filter .2s;
+            background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+            box-shadow: 0 6px 16px rgba(245,158,11,0.35);
+        }
+        .browse:hover { filter: brightness(1.05); box-shadow: 0 8px 22px rgba(250,204,21,0.28); }
+        .browse:active { transform: translateY(1px); }
+        .browse:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; }
+        .actions { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+        .file-name { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+        .preview { margin-top: 16px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); display: none; }
+        .preview img { width: 100%; height: auto; display: block; object-fit: cover; max-height: 360px; }
+        .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 12px; flex-wrap: wrap; }
+        .footer a { color: var(--accent-2); text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+        .submit {
+            background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+            color: #0b0b0f; border: none; padding: 12px 18px; border-radius: 12px;
+            font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(245,158,11,0.35);
+            transition: transform .1s ease, box-shadow .2s, filter .2s;
+        }
+        .submit:hover { filter: brightness(1.05); box-shadow: 0 10px 24px rgba(250,204,21,0.28); }
+        .submit:active { transform: translateY(1px); }
+        .submit:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; }
+        small.hint { color: var(--muted); }
+        .hidden { display: none; }
+
+        /* Warning message */
+        .notice {
+            background: rgba(245,158,11,0.08);
+            border: 1px dashed #a16207;
+            color: #facc15;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-top: 12px;
+            display: none;
+        }
+        .site-footer { margin-top: 14px; text-align: center; color: var(--muted); font-size: 12px; }
+        .site-footer a { color: var(--accent-2); text-decoration: none; }
+        .site-footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="site-brand"><h1 class="brand-title"></h1></div>
+        
+        <div class="card">
+            <div class="header">
+                <h2 class="title">Photo Location Extractor</h2>
+                <p class="subtitle">Find where a photo was taken from its EXIF GPS data.</p>
+            </div>
+            <div class="content">
+                <form id="uploadForm" action="upload" method="post" enctype="multipart/form-data">
+                    <input id="file" class="hidden" type="file" name="photo" accept="*/*" required>
+
+                    <div id="drop" class="drop" aria-label="Drag and drop area" tabindex="0">
+                        <div class="icon" aria-hidden="true">📷</div>
+                        <p>Drag & drop your image here</p>
+                        <button type="button" id="browseBtn" class="browse">Choose image</button>
+                    </div>
+
+                    <div class="actions">
+                        <span id="fileName" class="file-name">No file selected</span>
+                        <button id="submitBtn" class="submit" type="submit" disabled>Extract location</button>
+                    </div>
+
+                    <div id="preview" class="preview" aria-live="polite">
+                        <img id="previewImg" alt="Selected image preview">
+                    </div>
+
+                    <div id="warningBox" class="notice">🚧 Please upload a valid image file (JPG, PNG, etc.).</div>
+
+                    <div class="footer">
+                        <small class="hint">We only read metadata in-memory. Nothing is stored on the server.</small>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="site-footer">© <span id="year"></span> <a href="https://www.instagram.com/nikhilthesingh/" target="_blank" rel="noopener">Nikhil Kumar</a> • <a href="https://www.instagram.com/nikhilthesingh/" target="_blank">Contact</a></div>
+    </div>
+
+    <script>
+        // Set current year in footer
+        (function(){
+            var y = new Date().getFullYear();
+            var el = document.getElementById('year');
+            if (el) el.textContent = y;
+        })();
+    </script>
+    <script>
+        (function(){
+            const drop = document.getElementById('drop');
+            const fileInput = document.getElementById('file');
+            const browseBtn = document.getElementById('browseBtn');
+            const fileName = document.getElementById('fileName');
+            const submitBtn = document.getElementById('submitBtn');
+            const preview = document.getElementById('preview');
+            const previewImg = document.getElementById('previewImg');
+            const warningBox = document.getElementById('warningBox');
+
+            function setFile(f){
+                if(!f) return;
+
+                // Strict check: allow only image/*
+                if (!f.type || !f.type.startsWith('image/')) {
+                    fileName.textContent = f.name + " (Invalid file)";
+                    submitBtn.disabled = true;
+                    preview.style.display = 'none';
+                    previewImg.removeAttribute('src');
+                    warningBox.style.display = 'block';
+                    return;
+                }
+
+                // Valid image
+                warningBox.style.display = 'none';
+                fileName.textContent = f.name;
+                submitBtn.disabled = false;
+
+                const reader = new FileReader();
+                reader.onload = e => {
+                    previewImg.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(f);
+            }
+
+            browseBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
+
+            ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, (e)=>{
+                e.preventDefault(); e.stopPropagation(); drop.classList.add('dragover');
+            }));
+            ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, (e)=>{
+                e.preventDefault(); e.stopPropagation(); drop.classList.remove('dragover');
+            }));
+            drop.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files[0]) {
+                    fileInput.files = dt.files;
+                    setFile(dt.files[0]);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
